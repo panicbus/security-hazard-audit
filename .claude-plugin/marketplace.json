@@ -1,0 +1,15 @@
+{
+  "name": "panicbus",
+  "description": "Claude skills from Panicbus Studios",
+  "owner": {
+    "name": "Nico Crisafulli",
+    "url": "https://panicbusapps.com"
+  },
+  "plugins": [
+    {
+      "name": "panicbus",
+      "source": "./",
+      "description": "Find, confirm and fix the five security holes that most often sink small web apps."
+    }
+  ]
+}
