@@ -9,7 +9,7 @@
 - **Column privileges.** RLS is row-level. If users can update their own row (often `profiles`) from the browser, they can also set `role`, `plan`, `credits` or similar on it unless column privileges are revoked or a trigger blocks the change. Check for a `REVOKE UPDATE` on those columns or a guarding trigger.
 - Storage buckets: public buckets should have insert and update policies scoped to the user's folder (`(storage.foldername(name))[1] = auth.uid()::text`), plus server-side `file_size_limit` and `allowed_mime_types`. Limits enforced only in the browser do not count. Leave SVG out of public buckets that render in a browser.
 - Auth: if the app treats an account's email as proof of owning that address (invites, team membership, emails sent showing that address), "Confirm email" must be on, or those flows must require `email_confirmed_at`.
-- Suggest a CI test that fails when any table in `public` has `rowsecurity = false`, so future tables cannot ship without RLS.
+- Suggest a CI test that fails when any table in `public` has `rowsecurity = false`, so future tables cannot go live without RLS.
 
 ## Against the live project
 

@@ -1,13 +1,13 @@
 ---
 name: security-hazard-audit
-description: Find, confirm and fix the five holes that most often sink small web apps (leaked keys, open routes, open database rules, missing rate limits, mass assignment). Use for "is my app safe to ship?"
+description: Find, confirm and fix the five holes that most often sink small web apps (leaked keys, open routes, open database rules, missing rate limits, mass assignment). Use for "is my app secure?" or a security check before going live.
 ---
 
 # Security hazard audit
 
 Check a web app for five hazards, confirm what you find, give a short report, and offer to fix it. The user should have to answer at most one question before the report and one after it.
 
-1. Secret keys shipped to the browser
+1. Secret keys exposed in the browser
 2. Routes with no auth check
 3. Database or storage rules turned off or wide open
 4. Rate limits missing or bypassable

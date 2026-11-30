@@ -2,13 +2,13 @@
 
 A Claude skill that checks your web app for the five mistakes that most often get small apps hacked or billed into the ground, confirms what it finds, and offers to fix it.
 
-1. Secret API keys shipped to the browser
+1. Secret API keys exposed in the browser
 2. Routes with no auth check
 3. Database or storage rules turned off or wide open
 4. Rate limits missing, or bypassable with a fake IP header
 5. Mass assignment (users setting their own `role` or `credits`)
 
-Ask Claude **"Is my app safe to ship?"** in your repo. You get a one-screen report, and one more "yes" gets the fixes.
+Ask Claude **"Is my app secure?"** in your repo. You get a one-screen report, and one more "yes" gets the fixes.
 
 ## Install
 
@@ -31,7 +31,7 @@ Copy `skills/security-hazard-audit` into `~/.claude/skills/`.
 
 In your project, ask:
 
-> Is my app safe to ship?
+> Is my app secure?
 
 or run `/panicbus:security-hazard-audit`.
 
@@ -46,24 +46,27 @@ Say "details" any time for the full write-up with evidence and code.
 
 ## What a report looks like
 
-```
-Verdict: Not safe to ship yet. Anyone can read every user's notes; fix that first.
+The real report from the [demo app](https://github.com/panicbus/hazard-demo):
 
-|    | Finding                                         | Status             | Fix                                   |
-|----|-------------------------------------------------|--------------------|---------------------------------------|
-| 🔴 | notes table readable by anyone                  | Serious, confirmed | Replace USING (true) with an owner check |
-| 🔴 | OpenAI key in the browser bundle                | Serious, confirmed | Move the call server-side, rotate the key |
-| 🟡 | Rate limit bypassable with a fake IP header     | Minor, likely      | Trust 1 proxy hop                     |
-| 🟢 | Mass assignment                                 | Safe               | None                                  |
+**Verdict:** Not safe to go live. Anyone can read every note, and any user can make themselves admin.
 
-You'll need to: rotate the OpenAI key at platform.openai.com.
+| | Finding | Status | Fix |
+|---|---|---|---|
+| 🔴 | Anyone can read every user's notes | Serious, confirmed | Owner check in the `notes` policy and in `GET /api/notes` |
+| 🔴 | Users can make themselves admin or give themselves credits | Serious, confirmed | Whitelist fields in `PATCH /api/profile`; revoke update on `role` and `credits` |
+| 🔴 | OpenAI key exposed in the browser | Serious, confirmed | Move the call behind `/api/summarize` |
+| 🔴 | Admin reset route has no auth | Serious, confirmed | Remove it or require an admin |
+| 🔴 | Rate limits skippable with a fake IP | Serious, confirmed | `trust proxy` set to the real hop count; limit `/api/summarize` |
 
-Want me to fix 1 and 3? Say "details" for the full write-up.
-```
+**You'll need to:** rotate the OpenAI key at the provider.
+
+Want me to fix all 5? Say "details" for the full write-up.
+
+The rate-limit finding was reproduced in memory: 6 of 6 requests with fake `X-Forwarded-For` headers got through a limit of 2, while honest requests were blocked after 2.
 
 ## Try it on the demo
 
-[hazard-demo](https://github.com/panicbus/hazard-demo) is a tiny app with all five hazards planted in it. Clone it, open it in Claude Code, and ask "Is my app safe to ship?"
+[hazard-demo](https://github.com/panicbus/hazard-demo) is a tiny app with all five hazards planted in it. Clone it, open it in Claude Code, and ask "Is my app secure?"
 
 <details>
 <summary>Answer key (spoilers)</summary>
