@@ -15,13 +15,13 @@ Ask Claude **"Is my app secure?"** in your repo. You get a one-screen report, an
 ### Claude Code
 
 ```text
-/plugin marketplace add panicbus/claude-skills
+/plugin marketplace add panicbus/security-hazard-audit
 /plugin install panicbus@panicbus
 ```
 
 ### Claude.ai and the Claude desktop app
 
-Download `security-hazard-audit.zip` from [Releases](https://github.com/panicbus/claude-skills/releases) and upload it in Claude's Skills settings.
+Download `security-hazard-audit.zip` from [Releases](https://github.com/panicbus/security-hazard-audit/releases) and upload it in Claude's Skills settings.
 
 ### Manual
 
