@@ -2,11 +2,11 @@
 
 A Claude skill that checks your web app for the five mistakes that most often get small apps hacked or billed into the ground, confirms what it finds, and offers to fix it.
 
-1. Secret API keys exposed in the browser
-2. Routes with no auth check
-3. Database or storage rules turned off or wide open
-4. Rate limits missing, or bypassable with a fake IP header
-5. Mass assignment (users setting their own `role` or `credits`)
+1. **Secret API keys exposed in the browser.** Also checks git history, committed `.env` files, the live site, public source maps, and login tokens leaking into analytics.
+2. **Routes with no auth check.** Also checks for swapping an ID to see someone else's data, leftover debug and admin routes, and unverified webhooks.
+3. **Database or storage rules turned off.** Also checks upload limits on file storage and whether email confirmation is off.
+4. **No rate limits.** Also checks for limits bypassed with a fake IP, limits that reset on every deploy, and missing spend caps.
+5. **Users can set their own role.** Also checks for unlimited text that ends up in your emails.
 
 Ask Claude **"Is my app secure?"** in your repo. You get a one-screen report, and one more "yes" gets the fixes.
 
