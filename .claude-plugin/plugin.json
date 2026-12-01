@@ -1,6 +1,6 @@
 {
   "name": "panicbus",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Claude skills from Panicbus Studios. Starts with security-hazard-audit: find, confirm and fix the five holes that most often sink small web apps.",
   "author": {
     "name": "Nico Crisafulli",
@@ -9,5 +9,12 @@
   "homepage": "https://github.com/panicbus/claude-skills",
   "repository": "https://github.com/panicbus/claude-skills",
   "license": "MIT",
-  "keywords": ["security", "audit", "supabase", "firebase", "rate-limiting", "vibe-coding"]
+  "keywords": [
+    "security",
+    "audit",
+    "supabase",
+    "firebase",
+    "rate-limiting",
+    "vibe-coding"
+  ]
 }

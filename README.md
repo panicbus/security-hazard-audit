@@ -12,18 +12,18 @@ Ask Claude **"Is my app secure?"** in your repo. You get a one-screen report, an
 
 ## Install
 
-**Claude Code**
+### Claude Code
 
-```
+```text
 /plugin marketplace add panicbus/claude-skills
 /plugin install panicbus@panicbus
 ```
 
-**Claude.ai and the Claude desktop app**
+### Claude.ai and the Claude desktop app
 
 Download `security-hazard-audit.zip` from [Releases](https://github.com/panicbus/claude-skills/releases) and upload it in Claude's Skills settings.
 
-**Manual**
+### Manual
 
 Copy `skills/security-hazard-audit` into `~/.claude/skills/`.
 
@@ -50,13 +50,13 @@ The real report from the [demo app](https://github.com/panicbus/hazard-demo):
 
 **Verdict:** Not safe to go live. Anyone can read every note, and any user can make themselves admin.
 
-| | Finding | Status | Fix |
-|---|---|---|---|
-| 🔴 | Anyone can read every user's notes | Serious, confirmed | Owner check in the `notes` policy and in `GET /api/notes` |
-| 🔴 | Users can make themselves admin or give themselves credits | Serious, confirmed | Whitelist fields in `PATCH /api/profile`; revoke update on `role` and `credits` |
-| 🔴 | OpenAI key exposed in the browser | Serious, confirmed | Move the call behind `/api/summarize` |
-| 🔴 | Admin reset route has no auth | Serious, confirmed | Remove it or require an admin |
-| 🔴 | Rate limits skippable with a fake IP | Serious, confirmed | `trust proxy` set to the real hop count; limit `/api/summarize` |
+| # | | Finding | Status | Fix |
+|---|---|---|---|---|
+| 1 | 🔴 | Anyone can read every user's notes | Serious, confirmed | Owner check in the `notes` policy and in `GET /api/notes` |
+| 2 | 🔴 | Users can make themselves admin or give themselves credits | Serious, confirmed | Whitelist fields in `PATCH /api/profile`; revoke update on `role` and `credits` |
+| 3 | 🔴 | OpenAI key exposed in the browser | Serious, confirmed | Move the call behind `/api/summarize` |
+| 4 | 🔴 | Admin reset route has no auth | Serious, confirmed | Remove it or require an admin |
+| 5 | 🔴 | Rate limits skippable with a fake IP | Serious, confirmed | `trust proxy` set to the real hop count; limit `/api/summarize` |
 
 **You'll need to:** rotate the OpenAI key at the provider.
 

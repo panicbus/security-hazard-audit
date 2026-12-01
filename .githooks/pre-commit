@@ -1,0 +1,62 @@
+#!/bin/sh
+# Pre-commit checks for this skills repo (no package.json, so no Husky).
+# Enable once per clone:  git config core.hooksPath .githooks
+# Every check runs against the staged snapshot, not the working tree.
+set -e
+
+if git diff --cached --quiet --diff-filter=ACMR; then
+  exit 0
+fi
+
+# Copy the index (what will be committed) into a temp dir.
+snap=$(mktemp -d)
+trap 'rm -rf "$snap"' EXIT
+git checkout-index --all --prefix="$snap/"
+
+# NUL-separated staged paths, so names with spaces survive.
+git diff --cached --name-only --diff-filter=ACMR -z > "$snap/.staged"
+staged_with() { tr '\0' '\n' < "$snap/.staged" | grep -E "$1" || true; }
+
+warn() { echo "pre-commit: $1" >&2; }
+
+# 1. Lint and format: staged JSON parses and is Prettier-formatted.
+staged_with '\.json$' | while IFS= read -r f; do
+  jq empty "$snap/$f" >/dev/null 2>&1 || { warn "invalid JSON in $f"; exit 1; }
+done
+if command -v prettier >/dev/null 2>&1; then
+  json=$(staged_with '\.json$')
+  if [ -n "$json" ]; then
+    (cd "$snap" && echo "$json" | tr '\n' '\0' | xargs -0 prettier --check --log-level warn) \
+      || { warn "run: prettier --write <file>"; exit 1; }
+  fi
+else
+  warn "prettier not installed (npm i -g prettier), skipping JSON format check"
+fi
+
+# 2. Lint and format: staged Markdown (config in .markdownlint-cli2.jsonc).
+if command -v markdownlint-cli2 >/dev/null 2>&1; then
+  md=$(staged_with '\.md$')
+  if [ -n "$md" ]; then
+    out=$(cd "$snap" && echo "$md" | tr '\n' '\0' | xargs -0 markdownlint-cli2 2>&1) || {
+      echo "$out" | grep -E ' error ' >&2
+      warn "run: markdownlint-cli2 --fix <file>"
+      exit 1
+    }
+  fi
+else
+  warn "markdownlint-cli2 not installed (npm i -g markdownlint-cli2), skipping Markdown lint"
+fi
+
+# 3. Typecheck equivalent: plugin manifests and skills validate.
+if command -v claude >/dev/null 2>&1; then
+  out=$(claude plugin validate "$snap" 2>&1) || { echo "$out" >&2; exit 1; }
+else
+  warn "claude CLI not found, skipping plugin validation"
+fi
+
+# 4. Secret scanning.
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --redact --no-banner
+else
+  warn "gitleaks not installed (brew install gitleaks), skipping secret scan"
+fi

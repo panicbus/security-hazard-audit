@@ -30,6 +30,7 @@ Find how the app derives the client IP:
 | express-rate-limit, @fastify/rate-limit | `keyGenerator` |
 
 Red flags:
+
 - `trustProxy: true` or `trust proxy` set to `true`: the framework uses the left-most `X-Forwarded-For` entry, which the caller controls.
 - Code that splits `x-forwarded-for` and takes index `[0]`.
 
@@ -57,6 +58,7 @@ Use `require.resolve` and dynamic `import()` for ESM-only packages. If the frame
 Live probes confirm what the host actually does. They are the only step that needs the user's approval. The same rules cover the database read probes in `supabase.md` and `firebase.md`. Fetching public pages, scripts and source maps (see `secrets.md`) is not a probe.
 
 Every probe must:
+
 - hit only endpoints that do not create records, send email or SMS, charge money, or change state (lookups, status checks, public GETs);
 - use obvious test values (`+15555550100`, `test@example.com`, `203.0.113.x` for fake IPs), never real user data or found secrets;
 - send about 15 requests at most, one at a time;

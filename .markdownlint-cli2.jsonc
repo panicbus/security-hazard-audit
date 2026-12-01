@@ -1,0 +1,12 @@
+{
+  "config": {
+    "default": true,
+    // Prose is wrapped by the editor, not by hand.
+    "MD013": false,
+    // Compact `|---|` tables are the house style.
+    "MD060": false,
+    // The README's spoiler block.
+    "MD033": { "allowed_elements": ["details", "summary"] }
+  },
+  "ignores": ["dist/**", "node_modules/**"]
+}

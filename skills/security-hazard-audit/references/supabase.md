@@ -19,24 +19,37 @@ If the Supabase MCP or a linked Supabase CLI is available, check the live projec
 
 - Security advisors: MCP `get_advisors` with type `security`, or the dashboard Security Advisor.
 - RLS status:
+
   ```sql
   select schemaname, tablename, rowsecurity from pg_tables
   where schemaname not in ('pg_catalog','information_schema','auth','storage','extensions','realtime','supabase_functions','vault','graphql','graphql_public','pgsodium','net','cron');
   ```
+
 - Policies: `select schemaname, tablename, policyname, cmd, roles, qual, with_check from pg_policies;`
 - Buckets: `select id, public, file_size_limit, allowed_mime_types from storage.buckets;`
 - Storage policies: the `pg_policies` rows where `schemaname = 'storage'`.
-- Column privileges on sensitive columns:
+- Privileged columns clients can write. Supabase grants table-wide `INSERT` and `UPDATE` to `anon` and `authenticated` by default, so only sensitive-looking columns are worth listing:
+
   ```sql
-  select table_name, column_name, grantee, privilege_type from information_schema.column_privileges
-  where table_schema = 'public' and grantee in ('anon','authenticated') and privilege_type in ('INSERT','UPDATE');
+  select c.table_name, c.column_name,
+    has_column_privilege('authenticated', format('%I.%I', c.table_schema, c.table_name), c.column_name, 'UPDATE') as auth_update,
+    has_column_privilege('authenticated', format('%I.%I', c.table_schema, c.table_name), c.column_name, 'INSERT') as auth_insert,
+    has_column_privilege('anon', format('%I.%I', c.table_schema, c.table_name), c.column_name, 'UPDATE') as anon_update
+  from information_schema.columns c
+  where c.table_schema = 'public'
+    and c.column_name ~* '(role|admin|plan|tier|credit|balance|verified|owner|user_id|org_id|team_id|stripe|subscription|quota|limit)';
   ```
+
+  A `true` only matters when an RLS `UPDATE` or `INSERT` policy (from the policies query) also lets that role reach the row. Both together is 🔴 mass assignment.
+
 - Definer functions callable by clients:
+
   ```sql
   select n.nspname, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where p.prosecdef and n.nspname not in ('pg_catalog','information_schema','auth','storage','extensions','realtime','vault','pgsodium','graphql','graphql_public','net','cron','supabase_functions')
     and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'));
   ```
+
 - Edge Functions: MCP `list_edge_functions` shows each function's `verify_jwt` setting.
 
 Only run `SELECT` queries. If several projects are available and it is unclear which is production, include that in the single question in step 3.

@@ -23,11 +23,15 @@ Config can also inline variables into the bundle whatever they are named. Check:
 
 ## Secret-shaped strings
 
-Grep client code, built output and the live bundle for:
+Grep client code, built output and the live bundle with this pattern. Each prefix is anchored and needs a realistic key length, because bare prefixes such as `re_`, `sk-`, `key-` and `SG.` match thousands of ordinary names (`store_state`, `task-list`, `SG.prototype`) in minified code:
 
-`sk-`, `sk-ant-`, `sk-proj-`, `sk_live_`, `rk_live_`, `whsec_`, `sb_secret_`, `AKIA`, `ASIA`, `AIza`, `ghp_`, `gho_`, `github_pat_`, `glpat-`, `npm_`, `xox[abpr]-`, `SG.`, `re_` (Resend), `r8_` (Replicate), `gsk_` (Groq), `hf_` (Hugging Face), `xai-`, `key-` (Mailgun), `hooks.slack.com/services/`, `discord.com/api/webhooks/`, `"type": "service_account"`, `"private_key"`, `-----BEGIN`, connection strings with a password (`postgres://user:pass@`, `postgresql://`, `mysql://`, `mongodb+srv://`, `redis://:pass@`), and long base64 or hex literals.
+```bash
+P='\b(sk-(proj-|svcacct-|admin-|ant-)?[A-Za-z0-9_-]{20,}|(sk|rk)_live_[A-Za-z0-9]{20,}|sk_test_[A-Za-z0-9]{20,}|whsec_[A-Za-z0-9]{20,}|sb_secret_[A-Za-z0-9_-]{20,}|(AKIA|ASIA)[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{35}|(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{50,}|glpat-[A-Za-z0-9_-]{20,}|npm_[A-Za-z0-9]{36}|xox[abpr]-[A-Za-z0-9-]{10,}|SG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}|re_[A-Za-z0-9_]{20,}|r8_[A-Za-z0-9]{30,}|gsk_[A-Za-z0-9]{40,}|hf_[A-Za-z0-9]{30,}|xai-[A-Za-z0-9]{40,}|key-[a-f0-9]{32})\b|-----BEGIN [A-Z ]*PRIVATE KEY|hooks\.slack\.com/services/[A-Za-z0-9/]+|discord(app)?\.com/api/webhooks/[0-9]+/[A-Za-z0-9_-]+|"private_key"|[a-z+]+://[^:/@ ]*:[^@/ ]+@'
+```
 
-`sk_test_` keys are a 🟡 finding, not 🔴, unless the test account holds anything real.
+It covers OpenAI and Anthropic (`sk-`), Stripe, Supabase secret keys, AWS, Google (`AIza`), GitHub, GitLab, npm, Slack, SendGrid, Resend, Replicate, Groq, Hugging Face, xAI, Mailgun, private keys, Slack and Discord webhooks, service account JSON, and connection strings with a password (`postgres://`, `mysql://`, `mongodb+srv://`, `redis://`). Also look by eye for long base64 or hex literals assigned to names like `key`, `secret` or `token`.
+
+`AIza` keys are expected in Firebase web config; flag them only outside that config or when the key is unrestricted in Google Cloud. `sk_test_` keys are a 🟡 finding, not 🔴, unless the test account holds anything real.
 
 Fine to expose: Stripe `pk_`, the Supabase anon key or `sb_publishable_` key, PostHog `phc_`, Firebase web config, Sentry DSN, Mapbox `pk.`, Convex deployment URLs.
 
@@ -36,11 +40,17 @@ Not fine: anything else that can spend money, read private data, or act as the a
 Never let matches print in full. Locate files first, then show matches redacted:
 
 ```bash
-grep -rlEI '<pattern>' dist/                     # which files
-grep -rnoEI '<pattern>[A-Za-z0-9_./+=:@-]{4,}' dist/ \
-  | awk '{i=index($0,":"); f=substr($0,1,i-1); r=substr($0,i+1); j=index(r,":");
-          m=substr(r,j+1); print f":"substr(r,1,j-1)": "substr(m,1,6)"..."substr(m,length(m)-3)}'
+grep -rlEI "$P" dist/                     # which files
+grep -rnoEI "$P" dist/ | awk '{
+  i=index($0,":"); f=substr($0,1,i-1); r=substr($0,i+1); j=index(r,":");
+  l=substr(r,1,j-1); m=substr(r,j+1); n=length(m);
+  if (m ~ /:\/\//)  out=substr(m,1,index(m,"://")+2) "***";
+  else if (n >= 20) out=substr(m,1,6) "..." substr(m,n-3);
+  else              out=substr(m,1,4) "... (" n " chars)";
+  print f ":" l ": " out }'
 ```
+
+Connection strings print as the scheme only, short matches as their first 4 characters and length, so no part of a password or short key is shown.
 
 ## Git history
 
@@ -48,8 +58,9 @@ grep -rnoEI '<pattern>[A-Za-z0-9_./+=:@-]{4,}' dist/ \
 2. Run a scanner over full history. In order of preference:
    - `gitleaks git --redact --no-banner .` (gitleaks 8.19 or later; older versions: `gitleaks detect --source . --redact --no-banner`)
    - `trufflehog git file://. --no-verification --json | jq -c '{d: .DetectorName, commit: .SourceMetadata.Data.Git.commit, file: .SourceMetadata.Data.Git.file, line: .SourceMetadata.Data.Git.line}'`. Never use `--only-verified` or default verification: it sends each found secret to its provider. The `jq` step drops the raw secret from the output.
-   - `docker run --rm -v "$PWD:/repo" zricethezav/gitleaks git --redact --no-banner /repo`
-   - Fallback, which lists commits and files but not the secrets: `git log --all --format='%h %ad %s' --date=short --name-only -G 'sk-|sk_live_|sb_secret_|api[_-]?key|secret|service_role|BEGIN .*PRIVATE'`. Inspect a hit with `git show <commit> -- <file>` piped through the redaction above.
+   - `docker run --rm -v "$PWD:/repo" -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo zricethezav/gitleaks git --redact --no-banner /repo`. The `safe.directory` setting stops git in the container refusing the mounted repo as "dubious ownership".
+   - Whatever scanner runs, a non-zero exit with an error (not a leak report), or output with no "commits scanned" line, means the scan did not happen. Report history as ⚪ not checked, never as clean.
+   - Fallback, which lists commits and files but not the secrets: `git log --all --format='%h %ad %s' --date=short --name-only -G 'sk-|sk_live_|sb_secret_|api[_-]?key|secret|service_role|BEGIN .*PRIVATE'`. Inspect a hit with `git show <commit> -- <file> | grep -HnoEI --label=<file> "$P"` piped through the redaction above.
    Never add a scanner to the project's dependencies.
 
 ## The deployed bundle

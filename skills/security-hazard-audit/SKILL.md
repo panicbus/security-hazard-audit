@@ -59,24 +59,24 @@ Mark each finding **Confirmed** (probe, local reproduction, or live config), **L
 
 Keep it to one screen. Use exactly this shape:
 
-```
+```markdown
 **Verdict:** One sentence. Is the app in danger, and what's the first fix.
 
-| | Finding | Status | Fix |
-|---|---|---|---|
-| 🔴 | Rate limits bypassable with a fake IP header | Serious, confirmed | Trust 1 proxy hop (app.ts:35) |
-| 🔴 | Admin route has no auth check | Serious, likely | Require an admin session (routes/admin.ts:12) |
-| 🟡 | Logo bucket accepts any file type | Minor, confirmed | Set MIME and size limits |
-| 🟢 | Secrets, auth, mass assignment | Safe | None |
-| 🟢 | Database rules | Safe in code, live not checked | None |
-| ⚪ | Live bundle | Not checked: no live URL found | None |
+| # | | Finding | Status | Fix |
+|---|---|---|---|---|
+| 1 | 🔴 | Rate limits bypassable with a fake IP header | Serious, confirmed | Trust 1 proxy hop (app.ts:35) |
+| 2 | 🔴 | Admin route has no auth check | Serious, likely | Require an admin session (routes/admin.ts:12) |
+| 3 | 🟡 | Logo bucket accepts any file type | Minor, confirmed | Set MIME and size limits |
+| | 🟢 | Secrets, auth, mass assignment | Safe | None |
+| | 🟢 | Database rules | Safe in code, live not checked | None |
+| | ⚪ | Live bundle | Not checked: no live URL found | None |
 
 **You'll need to:** (only if something truly needs a person, such as rotating a key or a dashboard setting no tool could reach; at most three lines)
 
 Want me to fix 1 and 2? Say "details" for the full write-up.
 ```
 
-Severity: 🔴 Serious means an anonymous or ordinary user can read others' data, act as someone else, gain privileges, or run up real cost now, or a live secret is exposed. 🟡 Minor means a real weakness with limited impact or unusual conditions. Status is the severity plus **confirmed** or **likely**. Group safe hazards into one 🟢 row, or two when some were confirmed live and others only checked in code. Put anything skipped in one ⚪ row with the reason. Order rows by severity.
+Severity: 🔴 Serious means an anonymous or ordinary user can read others' data, act as someone else, gain privileges, or run up real cost now, or a live secret is exposed. 🟡 Minor means a real weakness with limited impact or unusual conditions. Status is the severity plus **confirmed** or **likely**. Group safe hazards into one 🟢 row, or two when some were confirmed live and others only checked in code. Put anything skipped in one ⚪ row with the reason. Order rows by severity. Number only the 🔴 and 🟡 rows, from 1, so the user can answer "fix 1 and 3"; the closing question uses those numbers.
 
 Do not add sections, stack summaries, or explanations to the short report.
 

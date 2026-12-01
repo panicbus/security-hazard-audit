@@ -18,11 +18,13 @@ The repo's rules may not match what is deployed. Read the deployed rules without
 
 1. The Firebase MCP, if connected: its security rules tool (`firebase_get_security_rules` in current versions) for Firestore, Realtime Database and Storage.
 2. The Rules API with a logged-in `gcloud`:
+
    ```bash
    TOKEN=$(gcloud auth print-access-token)
    curl -s -H "Authorization: Bearer $TOKEN" "https://firebaserules.googleapis.com/v1/projects/<project>/releases"
    curl -s -H "Authorization: Bearer $TOKEN" "https://firebaserules.googleapis.com/v1/<rulesetName>"
    ```
+
    The releases list names the live ruleset for `cloud.firestore` and each Storage bucket.
 3. Realtime Database: `firebase database:get /.settings/rules --project <project>` with a logged-in Firebase CLI.
 
