@@ -12,6 +12,8 @@
 - **Counting after the call.** If cost is recorded only after a paid call returns, parallel bursts slip past. Cost should be reserved before the call.
 - **In-memory stores.** A limiter that keeps counts in process memory resets on every deploy and is not shared across instances or serverless invocations. On serverless it is effectively no limit. It needs Redis, KV, a database, or the platform's limiter.
 - **No spend cap.** Recommend a hard monthly spend or volume cap in each paid provider's console as a backstop.
+- **Per-IP only.** Attackers rotate IPs cheaply. Sign-in, password reset and code checks also need a limit per account or per target email or phone (credential stuffing and code guessing come from many IPs). Endpoints that need a session should key on the user id, not the IP.
+- **No size caps on paid calls.** A request limit does not cap cost if one request can send a huge prompt or ask for a huge output. Paid calls need a server-side maximum input length and a fixed `max_tokens` (or the equivalent for images, audio and email batch size). See `mass-assignment.md` for clients choosing the model.
 
 ## Client IP trust
 
@@ -39,9 +41,20 @@ Fix: trust exactly the number of proxy hops the host adds (for example `trustPro
 
 When the project's framework and limiter are installed, build a tiny in-memory test with the same settings (Fastify `app.inject`, supertest for Express) and a limit of 2. Send 6 requests with different fake `X-Forwarded-For` values and 4 honest ones. If the fake ones all pass and the honest ones hit 429, the code-level bypass is proven. This needs no network and changes no files in the project (write the test in a temp directory).
 
+A test file outside the project will not find the project's `node_modules` on its own. Load the project's own copies with `createRequire`:
+
+```js
+import { createRequire } from 'node:module';
+const require = createRequire('/abs/path/to/project/package.json');
+const express = require('express');
+const rateLimit = require('express-rate-limit');
+```
+
+Use `require.resolve` and dynamic `import()` for ESM-only packages. If the framework or limiter is not installed, skip the reproduction and say so rather than installing anything.
+
 ## Live probes
 
-Live probes confirm what the host actually does. They are the only step that needs the user's approval.
+Live probes confirm what the host actually does. They are the only step that needs the user's approval. The same rules cover the database read probes in `supabase.md` and `firebase.md`. Fetching public pages, scripts and source maps (see `secrets.md`) is not a probe.
 
 Every probe must:
 - hit only endpoints that do not create records, send email or SMS, charge money, or change state (lookups, status checks, public GETs);

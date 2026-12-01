@@ -2,11 +2,11 @@
 
 A Claude skill that checks your web app for the five mistakes that most often get small apps hacked or billed into the ground, confirms what it finds, and offers to fix it.
 
-1. **Secret API keys exposed in the browser.** Also checks git history, committed `.env` files, the live site, public source maps, and login tokens leaking into analytics.
-2. **Routes with no auth check.** Also checks for swapping an ID to see someone else's data, leftover debug and admin routes, and unverified webhooks.
-3. **Database or storage rules turned off.** Also checks upload limits on file storage and whether email confirmation is off.
-4. **No rate limits.** Also checks for limits bypassed with a fake IP, limits that reset on every deploy, and missing spend caps.
-5. **Users can set their own role.** Also checks for unlimited text that ends up in your emails.
+1. **Secret API keys exposed in the browser.** Also checks git history, committed `.env` files, config that bundles private variables, the live site, public source maps, downloadable `.env` and `.git` files, and login tokens leaking into analytics.
+2. **Routes with no auth check.** Also checks server actions and backend functions, swapping an ID to see someone else's data, middleware that can be skipped, leftover debug and admin routes, unverified webhooks, and loose CORS.
+3. **Database or storage rules turned off.** Also checks whether your public key can read private tables, upload limits on file storage, and whether email confirmation is off.
+4. **No rate limits.** Also checks for limits bypassed with a fake IP, limits that reset on every deploy, sign-in limits that only count IPs, AI calls with no size cap, and missing spend caps.
+5. **Users can set their own role.** Also checks for users picking an expensive AI model and unlimited text that ends up in your emails.
 
 Ask Claude **"Is my app secure?"** in your repo. You get a one-screen report, and one more "yes" gets the fixes.
 
@@ -81,13 +81,13 @@ The rate-limit finding was reproduced in memory: 6 of 6 requests with fake `X-Fo
 
 ## Supported stacks
 
-Works on any web codebase. It goes deepest on Vite, Next.js, Create React App, Expo, SvelteKit and Nuxt frontends; Express, Fastify, Hono, Next.js API routes and server actions; and Supabase, Firebase, Convex and plain Postgres backends. It reads live config when the Supabase MCP or CLI is connected.
+Works on any web codebase. It goes deepest on Vite, Next.js, Create React App, Expo, SvelteKit and Nuxt frontends; Express, Fastify, Hono, Next.js API routes and server actions; and Supabase, Firebase, Convex, Prisma, Drizzle, plain Postgres, MongoDB, PocketBase and Appwrite backends. It reads live config when the Supabase or Firebase MCP or CLI is connected.
 
 ## Safety
 
-- The audit is read-only. It changes nothing until you say yes to fixes.
-- Found secrets are always redacted (`sk-a...9fQ2`) and never sent anywhere.
-- Live requests only go out after you approve them, never write data or send email, use test values, and are capped at about 15 per check.
+- The audit is read-only. It changes nothing until you say yes to fixes, and database fixes are written as migration or rules files, not applied to your live project unless you ask.
+- Found secrets are always redacted (`sk-a...9fQ2`) and never sent anywhere, not even to the provider to check whether they work.
+- Apart from fetching your public pages and scripts, live requests only go out after you approve them, never write data or send email, use test values, and are capped at about 15 per check.
 - Only run it on apps you own or are allowed to test.
 
 This is a fast check for the most common, most expensive mistakes. It is not a penetration test.

@@ -14,31 +14,52 @@ Client-exposed env var prefixes. Every variable with one of these must be meant 
 | Nuxt | `NUXT_PUBLIC_` |
 | Astro | `PUBLIC_` |
 
+Config can also inline variables into the bundle whatever they are named. Check:
+
+- The `env` key in `next.config.js`/`.ts`. Every value there ships to the browser.
+- Vite `define` and `envPrefix`. An empty or broad `envPrefix` (for example `''`) exposes every variable.
+- Webpack `DefinePlugin` or `EnvironmentPlugin`, and Nuxt `runtimeConfig.public`.
+- SvelteKit `$env/static/private` or `$env/dynamic/private` imported in anything that runs in the browser.
+
 ## Secret-shaped strings
 
 Grep client code, built output and the live bundle for:
 
-`sk-`, `sk-ant-`, `sk-proj-`, `sk_live_`, `rk_live_`, `whsec_`, `AKIA`, `ASIA`, `AIza`, `ghp_`, `gho_`, `github_pat_`, `glpat-`, `xox[abpr]-`, `SG.`, `re_` (Resend), `-----BEGIN`, and long base64 or hex literals.
+`sk-`, `sk-ant-`, `sk-proj-`, `sk_live_`, `rk_live_`, `whsec_`, `sb_secret_`, `AKIA`, `ASIA`, `AIza`, `ghp_`, `gho_`, `github_pat_`, `glpat-`, `npm_`, `xox[abpr]-`, `SG.`, `re_` (Resend), `r8_` (Replicate), `gsk_` (Groq), `hf_` (Hugging Face), `xai-`, `key-` (Mailgun), `hooks.slack.com/services/`, `discord.com/api/webhooks/`, `"type": "service_account"`, `"private_key"`, `-----BEGIN`, connection strings with a password (`postgres://user:pass@`, `postgresql://`, `mysql://`, `mongodb+srv://`, `redis://:pass@`), and long base64 or hex literals.
 
-Fine to expose: Stripe `pk_`, the Supabase anon or publishable key, PostHog `phc_`, Firebase web config, Sentry DSN, Mapbox `pk.`.
+`sk_test_` keys are a 🟡 finding, not 🔴, unless the test account holds anything real.
+
+Fine to expose: Stripe `pk_`, the Supabase anon key or `sb_publishable_` key, PostHog `phc_`, Firebase web config, Sentry DSN, Mapbox `pk.`, Convex deployment URLs.
 
 Not fine: anything else that can spend money, read private data, or act as the app. For JWT-shaped keys, base64-decode the middle segment and check the `role` claim; `service_role` must never reach the browser.
+
+Never let matches print in full. Locate files first, then show matches redacted:
+
+```bash
+grep -rlEI '<pattern>' dist/                     # which files
+grep -rnoEI '<pattern>[A-Za-z0-9_./+=:@-]{4,}' dist/ \
+  | awk '{i=index($0,":"); f=substr($0,1,i-1); r=substr($0,i+1); j=index(r,":");
+          m=substr(r,j+1); print f":"substr(r,1,j-1)": "substr(m,1,6)"..."substr(m,length(m)-3)}'
+```
 
 ## Git history
 
 1. Check for committed `.env*` files (other than `.env.example` with placeholders) and that `.env` is in `.gitignore`.
 2. Run a scanner over full history. In order of preference:
-   - `gitleaks detect --source . --no-banner --redact`
-   - `trufflehog git file://. --only-verified`
-   - `docker run --rm -v "$PWD:/repo" zricethezav/gitleaks detect --source /repo --redact`
-   - Fallback: `git log -p --all -G 'sk-|sk_live_|api[_-]?key|secret|service_role|BEGIN .*PRIVATE'`
+   - `gitleaks git --redact --no-banner .` (gitleaks 8.19 or later; older versions: `gitleaks detect --source . --redact --no-banner`)
+   - `trufflehog git file://. --no-verification --json | jq -c '{d: .DetectorName, commit: .SourceMetadata.Data.Git.commit, file: .SourceMetadata.Data.Git.file, line: .SourceMetadata.Data.Git.line}'`. Never use `--only-verified` or default verification: it sends each found secret to its provider. The `jq` step drops the raw secret from the output.
+   - `docker run --rm -v "$PWD:/repo" zricethezav/gitleaks git --redact --no-banner /repo`
+   - Fallback, which lists commits and files but not the secrets: `git log --all --format='%h %ad %s' --date=short --name-only -G 'sk-|sk_live_|sb_secret_|api[_-]?key|secret|service_role|BEGIN .*PRIVATE'`. Inspect a hit with `git show <commit> -- <file>` piped through the redaction above.
    Never add a scanner to the project's dependencies.
 
 ## The deployed bundle
 
-1. Use an existing build (`dist/`, `build/`, `.next/static/`) or build into a temp directory outside the repo.
-2. If a live frontend URL is known, fetch `index.html`, then each JS file it references, and grep those too. The deployed build can differ from local.
-3. For each live JS file, request `<file>.js.map`. A 200 means source maps are published. Minor unless they reveal secrets or server code.
+1. Use an existing build (`dist/`, `build/`, `.next/static/`, `.svelte-kit/output/`). If none exists and dependencies are installed, build into a temp directory outside the repo. If dependencies are not installed, skip the local build and rely on the live bundle.
+2. If a live frontend URL is known, fetch `index.html`, then each JS file it references, then the chunks those files import (Vite dynamic imports, Next.js `_buildManifest.js`), and grep them all. The deployed build can differ from local.
+3. For each live JS file, request `<file>.js.map`. A 200 with JSON means source maps are published. Minor unless they reveal secrets or server code.
+4. Request `/.env`, `/.env.local`, `/.env.production`, `/.git/config` and `/.git/HEAD` on each live origin. Many hosts answer every path with the SPA's `index.html`, so only count it as exposed if the body looks like the real file (`KEY=value` lines, `[core]`, `ref: refs/`). An exposed `.env` is 🔴; an exposed `.git` is 🔴 because the whole source and history can be downloaded.
+
+These are ordinary GETs of public files and do not need approval.
 
 ## OAuth tokens
 
